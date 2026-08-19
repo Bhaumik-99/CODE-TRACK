@@ -8,28 +8,28 @@ A full-stack native Android application with a FastAPI backend designed to help 
 
 ```mermaid
 graph TB
-    subgraph AndroidApp["📱 Android Client (Kotlin + Jetpack Compose)"]
-        UI["Compose UI Screens & Components\n(Material Design 3)"]
-        VM["ViewModels\n(StateFlow / Coroutines)"]
-        Repo["Repositories\n(Auth, Problem, Revision, Analytics)"]
-        RoomDB[("Room Local DB\n(SQLite Cache)")]
-        DataStore["DataStore\n(JWT Token & User Prefs)"]
-        Retrofit["Retrofit Client\n+ AuthInterceptor (Bearer JWT)"]
+    subgraph AndroidApp [Android Client - Kotlin and Jetpack Compose]
+        UI[Compose UI Screens and Components]
+        VM[ViewModels - StateFlow and Coroutines]
+        Repo[Repositories]
+        RoomDB[(Room Local DB SQLite Cache)]
+        DataStore[DataStore - JWT Token and User Prefs]
+        Retrofit[Retrofit Client and AuthInterceptor]
 
-        UI -->|User Events / State Observation| VM
-        VM -->|Calls Use-cases| Repo
-        Repo -->|Cache & Offline Read| RoomDB
-        Repo -->|Session Token| DataStore
-        Repo -->|REST API Calls| Retrofit
+        UI --> VM
+        VM --> Repo
+        Repo --> RoomDB
+        Repo --> DataStore
+        Repo --> Retrofit
     end
 
-    subgraph BackendService["⚡ Backend (FastAPI)"]
-        API["FastAPI Routers\n(/auth, /problems, /revisions, /analytics)"]
-        AuthMid["JWT Auth Middleware\n(Bcrypt Hashing & Jose JWT)"]
-        ORM["SQLAlchemy ORM Models\n(User, Problem, UserProblem, RevisionSchedule)"]
-        DB[(PostgreSQL / SQLite DB)]
+    subgraph BackendService [Backend - FastAPI]
+        API[FastAPI Routers]
+        AuthMid[JWT Auth Middleware and Bcrypt]
+        ORM[SQLAlchemy ORM Models]
+        DB[(PostgreSQL or SQLite DB)]
 
-        Retrofit -->|HTTP / JSON (REST)| API
+        Retrofit -->|REST API Calls| API
         API --> AuthMid
         AuthMid --> ORM
         ORM --> DB
@@ -48,12 +48,12 @@ sequenceDiagram
     participant Backend as FastAPI Backend
     participant DB as Database (SQLAlchemy)
 
-    User->>Android: Tap "Mark as Solved"
+    User->>Android: Tap Mark as Solved
     Android->>Backend: POST /api/problems/{id}/solve (Bearer Token)
     Backend->>DB: Upsert UserProblem (solved=True, solved_at=NOW)
     Backend->>DB: Delete previous pending revisions
-    Backend->>DB: Insert 4 RevisionSchedule entries:<br/>• Day +1<br/>• Day +3<br/>• Day +7<br/>• Day +14
-    Backend-->>Android: 200 OK ("Revision schedule created")
+    Backend->>DB: Insert 4 Revision entries (Day 1, 3, 7, 14)
+    Backend-->>Android: 200 OK (Revision schedule created)
     Android-->>User: Show Spaced Schedule Timeline
 
     Note over User,DB: Next Day: Daily Revision Trigger
@@ -61,13 +61,13 @@ sequenceDiagram
     Android->>Backend: GET /api/revisions/today
     Backend->>DB: SELECT WHERE revision_date <= today AND completed = false
     Backend-->>Android: List of Due Problems
-    Android-->>User: Displays "Today's Revision (N Problems)"
+    Android-->>User: Displays Today's Revision list
 
-    User->>Android: Tap "Mark Completed" on Problem
+    User->>Android: Tap Mark Completed on Problem
     Android->>Backend: POST /api/revisions/{id}/complete
     Backend->>DB: UPDATE RevisionSchedule SET completed = true
-    Backend-->>Android: 200 OK ("Revision completed")
-    Android-->>User: Update Streak & Target Progress
+    Backend-->>Android: 200 OK (Revision completed)
+    Android-->>User: Update Streak and Target Progress
 ```
 
 ---
@@ -92,8 +92,8 @@ erDiagram
     PROBLEM {
         int id PK
         string title
-        string difficulty "Easy | Medium | Hard"
-        string topic "Arrays | DP | Trees | ..."
+        string difficulty
+        string topic
         text description
         string link
     }
@@ -117,6 +117,37 @@ erDiagram
         boolean completed
         datetime created_at
     }
+```
+
+---
+
+## 🧭 Android Navigation & Screen Flow
+
+```mermaid
+graph LR
+    subgraph AuthFlow [Auth Flow]
+        Login[Login Screen]
+        Signup[Sign Up Screen]
+        Login -->|Toggle| Signup
+        Signup -->|Toggle| Login
+    end
+
+    subgraph MainContainer [Main Container - Bottom NavigationBar]
+        Home[Home Dashboard]
+        Library[Problem Library]
+        Revision[Revision Screen]
+        Stats[Analytics Screen]
+    end
+
+    Detail[Problem Detail Screen]
+
+    Login -->|JWT Success| Home
+    Signup -->|JWT Success| Home
+    Home -->|Tap Continue Learning| Library
+    Home -->|Tap Revision Item| Detail
+    Library -->|Select Problem| Detail
+    Revision -->|Select Problem| Detail
+    Detail -->|Navigate Back| MainContainer
 ```
 
 ---
@@ -161,34 +192,6 @@ erDiagram
    - Difficulty breakdown progress bars (Easy / Medium / Hard)
    - 7-day weekly activity bar chart
    - Topic mastery progress for all 8 categories
-
----
-
-## 🧭 Android Navigation & Screen Flow
-
-```mermaid
-graph LR
-    subgraph AuthFlow["Auth Flow"]
-        Login["Login Screen"] <-->|Toggle| Signup["Sign Up Screen"]
-    end
-
-    subgraph MainContainer["Main Container (Bottom NavigationBar)"]
-        Home["🏠 Dashboard Screen"]
-        Library["📚 Problem Library"]
-        Revision["🔄 Revision Screen"]
-        Stats["📊 Analytics Screen"]
-    end
-
-    Detail["📝 Problem Detail Screen"]
-
-    Login -->|JWT Success| Home
-    Signup -->|JWT Success| Home
-    Home -->|Tap "Continue Learning"| Library
-    Home -->|Tap Revision Item| Detail
-    Library -->|Select Problem| Detail
-    Revision -->|Select Problem| Detail
-    Detail -->|Back| MainContainer
-```
 
 ---
 
